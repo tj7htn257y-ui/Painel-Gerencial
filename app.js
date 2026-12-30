@@ -1,5 +1,5 @@
 'use strict';
-/* Painel Gerencial de Processos v1.7 — dados somente neste aparelho (localStorage).
+/* Painel Gerencial de Processos v1.8 — dados somente neste aparelho (localStorage).
    Login/nuvem compartilhada ficam para a próxima versão. */
 const CHAVE = 'painelGerencialV1';
 const CHAVE_NOME = 'painelGerencialNome';
@@ -133,6 +133,97 @@ function renderLista() {
     </article>`).join('');
 }
 
+function tipoArquivo(doc) {
+  const nome = String(doc.arquivoNome || doc.nome || '').toLowerCase();
+  const mime = String(doc.arquivo || '').slice(5).split(/[;,]/)[0].toLowerCase();
+  if (mime.startsWith('image/') || /\.(png|jpe?g|gif|webp|bmp|svg)$/.test(nome)) return 'imagem';
+  if (mime === 'application/pdf' || nome.endsWith('.pdf')) return 'pdf';
+  if (mime.startsWith('text/') || /\.(txt|md|csv|log)$/.test(nome)) return 'texto';
+  return 'outro';
+}
+
+function textoDoArquivo(dataUrl) {
+  const virgula = dataUrl.indexOf(',');
+  if (virgula < 0) throw new Error('arquivo inválido');
+  const cabecalho = dataUrl.slice(0, virgula);
+  const dados = dataUrl.slice(virgula + 1);
+  if (!/;base64$/i.test(cabecalho)) return decodeURIComponent(dados);
+  const binario = atob(dados.replace(/\s/g, ''));
+  const bytes = new Uint8Array(binario.length);
+  for (let i = 0; i < binario.length; i++) bytes[i] = binario.charCodeAt(i);
+  return new TextDecoder('utf-8').decode(bytes);
+}
+
+function baixarDocumento(doc) {
+  const a = document.createElement('a');
+  a.href = doc.arquivo;
+  a.download = doc.arquivoNome || doc.nome || 'documento';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+function fecharDocumento() {
+  const fundo = document.getElementById('visualizadorDoc');
+  if (fundo) fundo.remove();
+  document.body.style.overflow = '';
+  document.removeEventListener('keydown', fecharDocumentoComEsc);
+}
+
+function fecharDocumentoComEsc(ev) {
+  if (ev.key === 'Escape') fecharDocumento();
+}
+
+function mostrarDocumento(doc) {
+  fecharDocumento();
+  const tipo = tipoArquivo(doc);
+  let conteudo = '';
+  if (tipo === 'texto') {
+    try {
+      conteudo = '<pre class="doc-texto">' + esc(textoDoArquivo(doc.arquivo)) + '</pre>';
+    } catch (e) {
+      conteudo = '<p class="vazio">Não consegui ler o texto deste arquivo. Use o botão Baixar.</p>';
+    }
+  } else if (tipo === 'imagem') {
+    conteudo = '<img class="doc-imagem" src="' + esc(doc.arquivo) + '" alt="' + esc(doc.nome) + '">';
+  } else if (tipo === 'pdf') {
+    conteudo = '<iframe class="doc-pdf" src="' + esc(doc.arquivo) + '" title="' + esc(doc.nome) + '"></iframe>' +
+      '<p class="meta">Se o PDF não aparecer nesta tela, toque em Baixar.</p>';
+  } else {
+    conteudo = '<p>Este tipo de arquivo (Word, Excel ou outro) não abre dentro do aplicativo. Toque em <strong>Baixar</strong> para guardar e abrir no aparelho.</p>';
+  }
+  const fundo = document.createElement('div');
+  fundo.id = 'visualizadorDoc';
+  fundo.className = 'modal-fundo';
+  fundo.setAttribute('role', 'dialog');
+  fundo.setAttribute('aria-modal', 'true');
+  fundo.setAttribute('aria-label', doc.nome || 'Documento');
+  fundo.innerHTML = `
+    <div class="modal-doc">
+      <div class="modal-cabecalho">
+        <div>
+          <h2>${esc(doc.nome || 'Documento')}</h2>
+          <div class="meta">📎 ${esc(doc.arquivoNome || 'arquivo anexado')}</div>
+        </div>
+        <button type="button" class="secundario" data-fechar-doc>Fechar</button>
+      </div>
+      <div class="modal-conteudo">${conteudo}</div>
+      <div class="acoes">
+        <button type="button" class="primario" data-baixar-doc>Baixar</button>
+        <button type="button" class="secundario" data-fechar-doc>Fechar</button>
+      </div>
+    </div>`;
+  document.body.appendChild(fundo);
+  document.body.style.overflow = 'hidden';
+  document.addEventListener('keydown', fecharDocumentoComEsc);
+  fundo.addEventListener('click', ev => {
+    if (ev.target === fundo || ev.target.closest('[data-fechar-doc]')) fecharDocumento();
+    else if (ev.target.closest('[data-baixar-doc]')) baixarDocumento(doc);
+  });
+  const fechar = fundo.querySelector('[data-fechar-doc]');
+  if (fechar) fechar.focus();
+}
+
 function renderDetalhe() {
   const el = document.getElementById('detalhe');
   const p = abertoId ? achar(abertoId) : null;
@@ -173,8 +264,8 @@ function renderDetalhe() {
         </label>
       </div>
       <label>Observação <input id="docObs" placeholder="Ex.: boletim de publicação nº..."></label>
-      <label>Anexar arquivo (PDF, Word, Excel, imagem)
-        <input id="docArquivo" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.gif,.webp,application/pdf,image/*">
+      <label>Anexar arquivo (PDF, Word, Excel, imagem, texto)
+        <input id="docArquivo" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.txt,.png,.jpg,.jpeg,.gif,.webp,application/pdf,image/*,text/plain">
       </label>
       <button class="primario" type="submit">Adicionar documento</button>
     </form>
@@ -241,14 +332,7 @@ function renderDetalhe() {
     btn.addEventListener('click', () => {
       const doc = p.documentos[Number(btn.dataset.abrirDoc)];
       if (!doc || !doc.arquivo) return;
-      const a = document.createElement('a');
-      a.href = doc.arquivo;
-      a.download = doc.arquivoNome || doc.nome;
-      a.target = '_blank';
-      a.rel = 'noopener';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
+      mostrarDocumento(doc);
     });
   });
   el.querySelectorAll('[data-excluir-doc]').forEach(btn => {
