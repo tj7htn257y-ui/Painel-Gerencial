@@ -1,0 +1,287 @@
+'use strict';
+/* Painel Gerencial de Processos v1.0 — dados somente neste aparelho (localStorage).
+   Login/nuvem compartilhada ficam para a próxima versão. */
+const CHAVE = 'painelGerencialV1';
+const CHAVE_NOME = 'painelGerencialNome';
+const TIPOS_DOC = ['nota', 'contrato', 'ofício', 'planilha', 'termo', 'outro'];
+
+let estado = carregar();
+let filtro = 'todos';
+let abertoId = null;
+
+function carregar() {
+  try {
+    const bruto = localStorage.getItem(CHAVE);
+    if (bruto) {
+      const dados = JSON.parse(bruto);
+      if (dados && Array.isArray(dados.processos) && Array.isArray(dados.log)) return dados;
+    }
+  } catch (e) { /* dados ilegíveis: começa vazio sem apagar o original */ }
+  return { processos: [], log: [] };
+}
+
+function salvar(acao) {
+  estado.log.unshift({ acao, quem: nomeAtual(), quando: new Date().toISOString() });
+  estado.log = estado.log.slice(0, 10);
+  localStorage.setItem(CHAVE, JSON.stringify(estado));
+  render();
+}
+
+function nomeAtual() {
+  return (document.getElementById('seuNome').value || '').trim() || 'Sem nome informado';
+}
+
+function esc(texto) {
+  return String(texto == null ? '' : texto)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function dataBR(iso) {
+  if (!iso) return '—';
+  const partes = String(iso).slice(0, 10).split('-');
+  return partes.length === 3 ? partes[2] + '/' + partes[1] + '/' + partes[0] : iso;
+}
+
+function dataHoraBR(iso) {
+  const d = new Date(iso);
+  if (isNaN(d)) return iso;
+  return d.toLocaleDateString('pt-BR') + ' às ' +
+    d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+}
+
+function novoId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+function achar(id) {
+  return estado.processos.find(p => p.id === id) || null;
+}
+
+function textoBusca(p) {
+  const docs = (p.documentos || []).map(d => d.nome + ' ' + d.tipo + ' ' + (d.obs || '')).join(' ');
+  const andamentos = (p.andamentos || []).map(a => a.texto).join(' ');
+  return [p.titulo, p.numero, p.responsavel, p.obs, docs, andamentos,
+    p.assinadoPor, p.status === 'encerrado' ? 'encerrado' : 'em andamento']
+    .join(' ').toLowerCase();
+}
+
+function render() {
+  renderLista();
+  renderDetalhe();
+  renderLog();
+}
+
+function renderLista() {
+  const termo = document.getElementById('busca').value.trim().toLowerCase();
+  const lista = estado.processos.filter(p =>
+    (filtro === 'todos' || p.status === filtro) &&
+    (!termo || textoBusca(p).includes(termo)));
+  const el = document.getElementById('lista');
+  if (!lista.length) {
+    el.innerHTML = '<p class="vazio">Nenhum processo encontrado. Cadastre o primeiro no formulário abaixo.</p>';
+    return;
+  }
+  el.innerHTML = lista.map(p => `
+    <article class="processo">
+      <h3>${esc(p.titulo)}</h3>
+      <div class="meta">
+        ${p.numero ? 'Nº ' + esc(p.numero) + ' · ' : ''}
+        Início: ${dataBR(p.inicio)}${p.status === 'encerrado' ? ' · Encerrado: ' + dataBR(p.fim) : ''}
+        ${p.responsavel ? ' · Responsável: ' + esc(p.responsavel) : ''}
+      </div>
+      <p>
+        <span class="selo ${p.status}">${p.status === 'encerrado' ? 'Encerrado' : 'Em andamento'}</span>
+        ${p.assinadoPor ? '<span class="selo assinado">✓ Assinado por ' + esc(p.assinadoPor) + ' em ' + dataBR(p.assinadoEm) + '</span>' : ''}
+        <span class="meta">${(p.documentos || []).length} documento(s)</span>
+      </p>
+      <div class="acoes">
+        <button data-abrir="${p.id}">Abrir</button>
+        <button data-editar="${p.id}">Editar</button>
+        <button class="perigo" data-excluir="${p.id}">Excluir</button>
+      </div>
+    </article>`).join('');
+}
+
+function renderDetalhe() {
+  const el = document.getElementById('detalhe');
+  const p = abertoId ? achar(abertoId) : null;
+  if (!p) { el.hidden = true; el.innerHTML = ''; return; }
+  el.hidden = false;
+  const docs = (p.documentos || []).map((d, i) => `
+    <div class="doc"><strong>${esc(d.nome)}</strong> <span class="meta">(${esc(d.tipo)})</span>
+      ${d.obs ? '<div class="meta">' + esc(d.obs) + '</div>' : ''}
+      <div class="acoes"><button class="perigo" data-excluir-doc="${i}">Excluir documento</button></div>
+    </div>`).join('') || '<p class="vazio">Nenhum documento ainda.</p>';
+  const andamentos = (p.andamentos || []).slice().reverse().map(a => `
+    <div class="andamento"><div>${esc(a.texto)}</div>
+      <div class="meta">${dataHoraBR(a.quando)}${a.quem ? ' · ' + esc(a.quem) : ''}</div></div>`).join('')
+    || '<p class="vazio">Nenhum andamento registrado.</p>';
+  el.innerHTML = `
+    <h2>${esc(p.titulo)}</h2>
+    <p class="meta">${p.numero ? 'Nº ' + esc(p.numero) + ' · ' : ''}Início: ${dataBR(p.inicio)}
+      ${p.status === 'encerrado' ? ' · Encerrado: ' + dataBR(p.fim) : ' · Em andamento'}
+      ${p.responsavel ? ' · Responsável: ' + esc(p.responsavel) : ''}</p>
+    ${p.obs ? '<p>' + esc(p.obs) + '</p>' : ''}
+    ${p.assinadoPor
+      ? '<p><span class="selo assinado">✓ Assinado por ' + esc(p.assinadoPor) + ' em ' + dataBR(p.assinadoEm) + '</span></p>'
+      : `<form id="formAssinatura">
+           <div class="linha">
+             <label>Quem assinou <input id="assinadoPor" required placeholder="Nome de quem assinou"></label>
+             <label>Data da assinatura <input id="assinadoEm" type="date" required></label>
+           </div>
+           <button class="primario" type="submit">✓ Marcar assinado</button>
+         </form>`}
+    <h3>Documentos</h3>
+    ${docs}
+    <form id="formDoc">
+      <div class="linha">
+        <label>Nome do documento <input id="docNome" required placeholder="Ex.: Termo de inventário"></label>
+        <label>Tipo
+          <select id="docTipo">${TIPOS_DOC.map(t => '<option value="' + t + '">' + t + '</option>').join('')}</select>
+        </label>
+      </div>
+      <label>Observação <input id="docObs" placeholder="Ex.: boletim de publicação nº..."></label>
+      <button class="primario" type="submit">Adicionar documento</button>
+    </form>
+    <h3>Andamento / histórico</h3>
+    ${andamentos}
+    <form id="formAndamento">
+      <label>Novo andamento <textarea id="andamentoTexto" rows="2" required placeholder="O que foi feito"></textarea></label>
+      <button class="primario" type="submit">Registrar andamento</button>
+    </form>
+    <div class="acoes"><button id="fecharDetalhe" class="secundario">Fechar</button></div>`;
+
+  document.getElementById('fecharDetalhe').addEventListener('click', () => { abertoId = null; render(); });
+  document.getElementById('formDoc').addEventListener('submit', ev => {
+    ev.preventDefault();
+    const nome = document.getElementById('docNome').value.trim();
+    if (!nome) return;
+    p.documentos = p.documentos || [];
+    p.documentos.push({
+      nome,
+      tipo: document.getElementById('docTipo').value,
+      obs: document.getElementById('docObs').value.trim()
+    });
+    salvar('Adicionou o documento "' + nome + '" ao processo "' + p.titulo + '"');
+  });
+  document.getElementById('formAndamento').addEventListener('submit', ev => {
+    ev.preventDefault();
+    const texto = document.getElementById('andamentoTexto').value.trim();
+    if (!texto) return;
+    p.andamentos = p.andamentos || [];
+    p.andamentos.push({ texto, quem: nomeAtual(), quando: new Date().toISOString() });
+    salvar('Registrou andamento no processo "' + p.titulo + '"');
+  });
+  const formAssinatura = document.getElementById('formAssinatura');
+  if (formAssinatura) {
+    formAssinatura.addEventListener('submit', ev => {
+      ev.preventDefault();
+      p.assinadoPor = document.getElementById('assinadoPor').value.trim();
+      p.assinadoEm = document.getElementById('assinadoEm').value;
+      if (!p.assinadoPor || !p.assinadoEm) return;
+      salvar('Marcou o processo "' + p.titulo + '" como assinado por ' + p.assinadoPor);
+    });
+  }
+  el.querySelectorAll('[data-excluir-doc]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const doc = p.documentos[Number(btn.dataset.excluirDoc)];
+      if (!doc || !confirm('Excluir o documento "' + doc.nome + '"?')) return;
+      p.documentos.splice(Number(btn.dataset.excluirDoc), 1);
+      salvar('Excluiu o documento "' + doc.nome + '" do processo "' + p.titulo + '"');
+    });
+  });
+}
+
+function renderLog() {
+  const el = document.getElementById('log');
+  el.innerHTML = estado.log.length
+    ? estado.log.map(l => `<div class="logitem"><div>${esc(l.acao)}</div>
+        <div class="meta">${esc(l.quem)} · ${dataHoraBR(l.quando)}</div></div>`).join('')
+    : '<p class="vazio">Nenhuma alteração salva ainda.</p>';
+}
+
+function limparFormulario() {
+  document.getElementById('formProcesso').reset();
+  document.getElementById('pId').value = '';
+  document.getElementById('formTitulo').textContent = 'Novo processo';
+  document.getElementById('cancelarEdicao').hidden = true;
+}
+
+document.getElementById('seuNome').value = localStorage.getItem(CHAVE_NOME) || '';
+document.getElementById('seuNome').addEventListener('change', ev => {
+  localStorage.setItem(CHAVE_NOME, ev.target.value.trim());
+});
+document.getElementById('busca').addEventListener('input', renderLista);
+document.querySelectorAll('[data-filtro]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    filtro = btn.dataset.filtro;
+    document.querySelectorAll('[data-filtro]').forEach(b => b.classList.toggle('ativo', b === btn));
+    renderLista();
+  });
+});
+document.getElementById('lista').addEventListener('click', ev => {
+  const abrir = ev.target.closest('[data-abrir]');
+  const editar = ev.target.closest('[data-editar]');
+  const excluir = ev.target.closest('[data-excluir]');
+  if (abrir) {
+    abertoId = abrir.dataset.abrir;
+    renderDetalhe();
+    document.getElementById('detalhe').scrollIntoView({ behavior: 'smooth' });
+  } else if (editar) {
+    const p = achar(editar.dataset.editar);
+    if (!p) return;
+    document.getElementById('pId').value = p.id;
+    document.getElementById('pTitulo').value = p.titulo || '';
+    document.getElementById('pNumero').value = p.numero || '';
+    document.getElementById('pResponsavel').value = p.responsavel || '';
+    document.getElementById('pInicio').value = p.inicio || '';
+    document.getElementById('pStatus').value = p.status || 'andamento';
+    document.getElementById('pFim').value = p.fim || '';
+    document.getElementById('pObs').value = p.obs || '';
+    document.getElementById('formTitulo').textContent = 'Editar processo';
+    document.getElementById('cancelarEdicao').hidden = false;
+    document.getElementById('formProcesso').scrollIntoView({ behavior: 'smooth' });
+  } else if (excluir) {
+    const p = achar(excluir.dataset.excluir);
+    if (!p || !confirm('Excluir o processo "' + p.titulo + '" e tudo dentro dele?')) return;
+    estado.processos = estado.processos.filter(x => x.id !== p.id);
+    if (abertoId === p.id) abertoId = null;
+    salvar('Excluiu o processo "' + p.titulo + '"');
+  }
+});
+document.getElementById('cancelarEdicao').addEventListener('click', limparFormulario);
+document.getElementById('formProcesso').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const id = document.getElementById('pId').value;
+  const dados = {
+    titulo: document.getElementById('pTitulo').value.trim(),
+    numero: document.getElementById('pNumero').value.trim(),
+    responsavel: document.getElementById('pResponsavel').value.trim(),
+    inicio: document.getElementById('pInicio').value,
+    status: document.getElementById('pStatus').value,
+    fim: document.getElementById('pFim').value,
+    obs: document.getElementById('pObs').value.trim()
+  };
+  if (!dados.titulo) return;
+  if (dados.status === 'encerrado' && !dados.fim) {
+    dados.fim = new Date().toISOString().slice(0, 10);
+  }
+  if (id) {
+    const p = achar(id);
+    if (!p) return;
+    Object.assign(p, dados);
+    limparFormulario();
+    salvar('Alterou o processo "' + dados.titulo + '"');
+  } else {
+    estado.processos.unshift(Object.assign(
+      { id: novoId(), documentos: [], andamentos: [], assinadoPor: '', assinadoEm: '' }, dados));
+    limparFormulario();
+    salvar('Criou o processo "' + dados.titulo + '"');
+  }
+});
+
+render();
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => { /* sem offline nesta abertura */ });
+}

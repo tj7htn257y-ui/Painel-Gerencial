@@ -1,0 +1,17 @@
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#f3f4f6;color:#111827}
+header{background:#14532d;color:#fff;padding:16px}header h1{margin:0 0 6px;font-size:1.35rem}.aviso{margin:0 0 10px;opacity:.92;font-size:.9rem}
+.nome{display:block;font-size:.85rem}.nome input{margin-top:4px}
+main{max-width:860px;margin:0 auto;padding:12px;display:grid;gap:12px}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:14px}.card h2{margin:0 0 10px;font-size:1.05rem}
+input,select,textarea{width:100%;padding:10px;border:1px solid #d1d5db;border-radius:10px;font:inherit;background:#fff}
+label{display:block;margin:8px 0;font-size:.9rem;font-weight:600}label input,label select,label textarea{margin-top:4px;font-weight:400}
+.linha{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}@media(max-width:640px){.linha{grid-template-columns:1fr}}
+button{padding:10px 14px;border:0;border-radius:10px;font:inherit;cursor:pointer;background:#e5e7eb}
+.primario{background:#14532d;color:#fff;font-weight:700}.secundario{background:#e5e7eb}.perigo{background:#fee2e2;color:#991b1b}
+.acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.filtros{display:flex;gap:6px;margin:10px 0}.filtros button.ativo{background:#14532d;color:#fff}
+.processo{border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin:8px 0}.processo h3{margin:0 0 4px}
+.meta{color:#4b5563;font-size:.88rem}.selo{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.78rem;font-weight:700}
+.selo.andamento{background:#fef3c7;color:#92400e}.selo.encerrado{background:#dcfce7;color:#166534}.selo.assinado{background:#dbeafe;color:#1e40af}
+.doc,.andamento,.logitem{border-top:1px solid #eef2f7;padding:8px 0}.vazio{color:#6b7280}
+footer{text-align:center;padding:18px;color:#4b5563;font-size:.85rem}
