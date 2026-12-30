@@ -1,5 +1,5 @@
 'use strict';
-/* Painel Gerencial de Processos v1.0 — dados somente neste aparelho (localStorage).
+/* Painel Gerencial de Processos v1.1 — dados somente neste aparelho (localStorage).
    Login/nuvem compartilhada ficam para a próxima versão. */
 const CHAVE = 'painelGerencialV1';
 const CHAVE_NOME = 'painelGerencialNome';
