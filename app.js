@@ -1,5 +1,5 @@
 'use strict';
-/* Painel Gerencial de Processos v1.9 — dados somente neste aparelho (localStorage).
+/* Painel Gerencial de Processos v2.0 — dados somente neste aparelho (localStorage).
    Login/nuvem compartilhada ficam para a próxima versão. */
 const CHAVE = 'painelGerencialV1';
 const CHAVE_NOME = 'painelGerencialNome';
@@ -442,3 +442,5 @@ render();
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(() => { /* sem offline nesta abertura */ });
 }
+
+document.getElementById('btnNovoProcesso').addEventListener('click',()=>{const w=document.getElementById('formWrap');w.hidden=!w.hidden;if(!w.hidden)document.getElementById('pTitulo').focus();});
