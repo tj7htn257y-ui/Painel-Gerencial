@@ -1,17 +1,41 @@
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#f3f4f6;color:#111827}
-header{background:#14532d;color:#fff;padding:16px}header h1{margin:0 0 6px;font-size:1.35rem}.aviso{margin:0 0 10px;opacity:.92;font-size:.9rem}
-.nome{display:block;font-size:.85rem}.nome input{margin-top:4px}
-main{max-width:860px;margin:0 auto;padding:12px;display:grid;gap:12px}
-.card{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:14px}.card h2{margin:0 0 10px;font-size:1.05rem}
-input,select,textarea{width:100%;padding:10px;border:1px solid #d1d5db;border-radius:10px;font:inherit;background:#fff}
-label{display:block;margin:8px 0;font-size:.9rem;font-weight:600}label input,label select,label textarea{margin-top:4px;font-weight:400}
-.linha{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}@media(max-width:640px){.linha{grid-template-columns:1fr}}
-button{padding:10px 14px;border:0;border-radius:10px;font:inherit;cursor:pointer;background:#e5e7eb}
-.primario{background:#14532d;color:#fff;font-weight:700}.secundario{background:#e5e7eb}.perigo{background:#fee2e2;color:#991b1b}
-.acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.filtros{display:flex;gap:6px;margin:10px 0}.filtros button.ativo{background:#14532d;color:#fff}
-.processo{border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin:8px 0}.processo h3{margin:0 0 4px}
-.meta{color:#4b5563;font-size:.88rem}.selo{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.78rem;font-weight:700}
-.selo.andamento{background:#fef3c7;color:#92400e}.selo.encerrado{background:#dcfce7;color:#166534}.selo.assinado{background:#dbeafe;color:#1e40af}
-.doc,.andamento,.logitem{border-top:1px solid #eef2f7;padding:8px 0}.vazio{color:#6b7280}
-footer{text-align:center;padding:18px;color:#4b5563;font-size:.85rem}
+*{box-sizing:border-box}
+html,body{max-width:100%;overflow-x:hidden}
+body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#f3f4f6;color:#111827;overflow-wrap:break-word}
+header{background:#14532d;color:#fff;padding:16px;max-width:100%}
+header h1{margin:0 0 6px;font-size:1.35rem;overflow-wrap:break-word}
+.aviso{margin:0 0 10px;opacity:.92;font-size:.9rem}
+.nome{display:block;font-size:.85rem;max-width:100%}
+.nome input{margin-top:4px}
+main{max-width:860px;width:100%;margin:0 auto;padding:12px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:14px;min-width:0;max-width:100%}
+.card h2{margin:0 0 10px;font-size:1.05rem;overflow-wrap:break-word}
+input,select,textarea{width:100%;max-width:100%;min-width:0;padding:10px;border:1px solid #d1d5db;border-radius:10px;font:inherit;background:#fff}
+textarea{resize:vertical}
+label{display:block;margin:8px 0;font-size:.9rem;font-weight:600;min-width:0;max-width:100%}
+label input,label select,label textarea{margin-top:4px;font-weight:400}
+.linha{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media(max-width:640px){.linha{grid-template-columns:minmax(0,1fr)}}
+button{padding:10px 14px;border:0;border-radius:10px;font:inherit;cursor:pointer;background:#e5e7eb;max-width:100%;white-space:normal;overflow-wrap:break-word}
+.primario{background:#14532d;color:#fff;font-weight:700}
+.secundario{background:#e5e7eb}
+.perigo{background:#fee2e2;color:#991b1b}
+.acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;max-width:100%}
+.filtros{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0;max-width:100%}
+.filtros button.ativo{background:#14532d;color:#fff}
+.processo{border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin:8px 0;min-width:0;max-width:100%;overflow-wrap:anywhere}
+.processo h3{margin:0 0 4px;overflow-wrap:anywhere}
+.meta{color:#4b5563;font-size:.88rem;overflow-wrap:anywhere}
+.selo{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.78rem;font-weight:700;max-width:100%;overflow-wrap:anywhere}
+.selo.andamento{background:#fef3c7;color:#92400e}
+.selo.encerrado{background:#dcfce7;color:#166534}
+.selo.assinado{background:#dbeafe;color:#1e40af}
+.doc,.andamento,.logitem{border-top:1px solid #eef2f7;padding:8px 0;min-width:0;max-width:100%;overflow-wrap:anywhere}
+.vazio{color:#6b7280}
+img,svg,video{max-width:100%;height:auto}
+footer{text-align:center;padding:18px;color:#4b5563;font-size:.85rem;overflow-wrap:break-word}
+@media(max-width:430px){
+  header{padding:14px 12px}
+  main{padding:10px}
+  .card{padding:12px}
+  .acoes button,.filtros button{flex:1 1 auto}
+}
