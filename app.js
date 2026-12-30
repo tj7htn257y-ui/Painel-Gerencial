@@ -1,11 +1,25 @@
 'use strict';
-/* Painel Gerencial de Processos v1.2 — dados somente neste aparelho (localStorage).
+/* Painel Gerencial de Processos v1.3 — dados somente neste aparelho (localStorage).
    Login/nuvem compartilhada ficam para a próxima versão. */
 const CHAVE = 'painelGerencialV1';
 const CHAVE_NOME = 'painelGerencialNome';
 const TIPOS_DOC = ['nota', 'contrato', 'ofício', 'planilha', 'termo', 'outro'];
 
 let estado = carregar();
+if (!estado.processos.some(p => p.titulo === 'Inventário de materiais')) {
+  estado.processos.unshift({
+    id: 'inventario-materiais', titulo: 'Inventário de materiais', numero: '', responsavel: 'Wandre',
+    dataInicio: '2026-12-17', status: 'em andamento', dataEncerramento: '',
+    observacao: 'Cópia do estado em 30/12/2026: 649 materiais na relação; 376 ainda sem local definido; 50 itens na aba Descarga; 18 já descarregados que constam nos 649 (R$ 9.052,69) para informar a unidade responsável.',
+    documentos: [
+      { id: 'inv-doc-1', nome: 'Planilha do inventário corrigido e conferência', tipo: 'planilha', observacao: 'Abas: Inventário corrigido, Conferência por tipo/local, Itens sem patrimônio, Descarga e Já descarregado.' },
+      { id: 'inv-doc-2', nome: 'Relação dos 18 já descarregados', tipo: 'outro', observacao: 'Total R$ 9.052,69, para informar a unidade responsável.' }
+    ],
+    andamentos: [{ id: 'inv-and-1', texto: 'Inventário em andamento sala por sala; descarga e já descarregado separados.', quem: 'Wandre', quando: '2026-12-30T12:00:00' }],
+    assinadoPor: '', assinadoEm: ''
+  });
+  localStorage.setItem(CHAVE, JSON.stringify(estado));
+}
 let filtro = 'todos';
 let abertoId = null;
 
