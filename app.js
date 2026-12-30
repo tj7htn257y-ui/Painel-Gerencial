@@ -1,5 +1,5 @@
 'use strict';
-/* Painel Gerencial de Processos v1.4 — dados somente neste aparelho (localStorage).
+/* Painel Gerencial de Processos v1.5 — dados somente neste aparelho (localStorage).
    Login/nuvem compartilhada ficam para a próxima versão. */
 const CHAVE = 'painelGerencialV1';
 const CHAVE_NOME = 'painelGerencialNome';
@@ -133,7 +133,8 @@ function renderDetalhe() {
   const docs = (p.documentos || []).map((d, i) => `
     <div class="doc"><strong>${esc(d.nome)}</strong> <span class="meta">(${esc(d.tipo)})</span>
       ${d.obs ? '<div class="meta">' + esc(d.obs) + '</div>' : ''}
-      <div class="acoes"><button class="perigo" data-excluir-doc="${i}">Excluir documento</button></div>
+      ${d.arquivo ? '<div class="meta">📎 ' + esc(d.arquivoNome || 'arquivo anexado') + '</div>' : '<div class="meta">sem arquivo anexado</div>'}
+      <div class="acoes">${d.arquivo ? '<button data-abrir-doc="' + i + '">Abrir documento</button>' : ''}<button class="perigo" data-excluir-doc="${i}">Excluir documento</button></div>
     </div>`).join('') || '<p class="vazio">Nenhum documento ainda.</p>';
   const andamentos = (p.andamentos || []).slice().reverse().map(a => `
     <div class="andamento"><div>${esc(a.texto)}</div>
@@ -164,6 +165,9 @@ function renderDetalhe() {
         </label>
       </div>
       <label>Observação <input id="docObs" placeholder="Ex.: boletim de publicação nº..."></label>
+      <label>Anexar arquivo (PDF, Word, Excel, imagem)
+        <input id="docArquivo" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.gif,.webp,application/pdf,image/*">
+      </label>
       <button class="primario" type="submit">Adicionar documento</button>
     </form>
     <h3>Andamento / histórico</h3>
@@ -179,13 +183,33 @@ function renderDetalhe() {
     ev.preventDefault();
     const nome = document.getElementById('docNome').value.trim();
     if (!nome) return;
-    p.documentos = p.documentos || [];
-    p.documentos.push({
-      nome,
-      tipo: document.getElementById('docTipo').value,
-      obs: document.getElementById('docObs').value.trim()
-    });
-    salvar('Adicionou o documento "' + nome + '" ao processo "' + p.titulo + '"');
+    const arquivoInput = document.getElementById('docArquivo');
+    const arquivo = arquivoInput && arquivoInput.files && arquivoInput.files[0];
+    const guardar = (arquivoBase64, arquivoNome) => {
+      p.documentos = p.documentos || [];
+      p.documentos.push({
+        nome,
+        tipo: document.getElementById('docTipo').value,
+        obs: document.getElementById('docObs').value.trim(),
+        arquivo: arquivoBase64 || '',
+        arquivoNome: arquivoNome || ''
+      });
+      try {
+        salvar('Adicionou o documento "' + nome + '" ao processo "' + p.titulo + '"');
+      } catch (e) {
+        p.documentos.pop();
+        alert('Não coube guardar o arquivo neste aparelho (espaço do navegador cheio). Tente um arquivo menor.');
+      }
+    };
+    if (!arquivo) { guardar('', ''); return; }
+    if (arquivo.size > 4 * 1024 * 1024) {
+      alert('Arquivo muito grande (' + (arquivo.size / 1024 / 1024).toFixed(1) + ' MB). Nesta versão o arquivo fica guardado no aparelho, então o limite é cerca de 4 MB. O documento não foi adicionado.');
+      return;
+    }
+    const leitor = new FileReader();
+    leitor.onload = () => guardar(String(leitor.result || ''), arquivo.name);
+    leitor.onerror = () => alert('Não consegui ler o arquivo. Tente de novo.');
+    leitor.readAsDataURL(arquivo);
   });
   document.getElementById('formAndamento').addEventListener('submit', ev => {
     ev.preventDefault();
@@ -205,6 +229,20 @@ function renderDetalhe() {
       salvar('Marcou o processo "' + p.titulo + '" como assinado por ' + p.assinadoPor);
     });
   }
+  el.querySelectorAll('[data-abrir-doc]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const doc = p.documentos[Number(btn.dataset.abrirDoc)];
+      if (!doc || !doc.arquivo) return;
+      const a = document.createElement('a');
+      a.href = doc.arquivo;
+      a.download = doc.arquivoNome || doc.nome;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    });
+  });
   el.querySelectorAll('[data-excluir-doc]').forEach(btn => {
     btn.addEventListener('click', () => {
       const doc = p.documentos[Number(btn.dataset.excluirDoc)];
