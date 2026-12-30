@@ -1,12 +1,20 @@
 'use strict';
-/* Painel Gerencial de Processos v1.3 — dados somente neste aparelho (localStorage).
+/* Painel Gerencial de Processos v1.4 — dados somente neste aparelho (localStorage).
    Login/nuvem compartilhada ficam para a próxima versão. */
 const CHAVE = 'painelGerencialV1';
 const CHAVE_NOME = 'painelGerencialNome';
 const TIPOS_DOC = ['nota', 'contrato', 'ofício', 'planilha', 'termo', 'outro'];
 
 let estado = carregar();
-if (!estado.processos.some(p => p.titulo === 'Inventário de materiais')) {
+const invExistente = estado.processos.find(p => p.titulo.trim().toLowerCase() === 'inventário');
+const invCopia = estado.processos.find(p => p.id === 'inventario-materiais');
+if (invExistente && invCopia && invExistente !== invCopia) {
+  invExistente.documentos = (invExistente.documentos || []).concat(invCopia.documentos || []);
+  invExistente.andamentos = (invExistente.andamentos || []).concat(invCopia.andamentos || []);
+  if (!invExistente.observacao) invExistente.observacao = invCopia.observacao;
+  estado.processos = estado.processos.filter(p => p !== invCopia);
+  localStorage.setItem(CHAVE, JSON.stringify(estado));
+} else if (!invExistente && !invCopia) {
   estado.processos.unshift({
     id: 'inventario-materiais', titulo: 'Inventário de materiais', numero: '', responsavel: 'Wandre',
     dataInicio: '2026-12-17', status: 'em andamento', dataEncerramento: '',
