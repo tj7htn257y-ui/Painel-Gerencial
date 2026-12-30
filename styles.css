@@ -39,3 +39,4 @@ footer{text-align:center;padding:18px;color:#4b5563;font-size:.85rem;overflow-wr
   .card{padding:12px}
   .acoes button,.filtros button{flex:1 1 auto}
 }
+input[type="date"]{width:11em;max-width:100%}
